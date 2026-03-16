@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+"""
+Калькулятор калорийности блюда
+Подсчет калорий на основе 20 кулинарных позиций
+"""
+
+# Словарь с калорийностью продуктов на 100 грамм
+CALORIES_PER_100G = {
+    "мука": 334,
+    "сахар": 398,
+    "соль": 0,
+    "масло растительное": 899,
+    "масло сливочное": 743,
+    "молоко": 52,
+    "вода": 0,
+    "яйца": 155,
+    "рис": 330,
+    "гречка": 335,
+    "макароны": 340,
+    "картофель": 75,
+    "яблоки": 47,
+    "лук": 41,
+    "помидоры": 20,
+    "курица": 110,
+    "говядина": 187,
+    "творог": 120,
+    "сыр": 360,
+    "какао": 290
+}
+
+def calculate_dish_calories(ingredients):
+    """
+    Рассчитывает общую калорийность блюда
+    
+    Параметры:
+    ingredients -- список кортежей (название, вес_в_граммах)
+    
+    Возвращает:
+    total_calories -- общая калорийность
+    details -- детализация по ингредиентам
+    """
+    total_calories = 0
+    details = []
+    
+    print("\n" + "="*50)
+    print("ДЕТАЛИЗАЦИЯ РАСЧЕТА КАЛОРИЙНОСТИ")
+    print("="*50)
+    
+    for name, weight in ingredients:
+        name_lower = name.lower().strip()
+        
+        # Поиск продукта в словаре
+        found = False
+        for key in CALORIES_PER_100G:
+            if key in name_lower or name_lower in key:
+                calories_per_100 = CALORIES_PER_100G[key]
+                found = True
+                
+                # Расчет калорий для данного веса
+                product_calories = (calories_per_100 * weight) / 100
+                total_calories += product_calories
+                
+                # Сохраняем детали
+                details.append({
+                    'product': key,
+                    'weight': weight,
+                    'calories_per_100': calories_per_100,
+                    'product_calories': product_calories
+                })
+                
+                # Выводим формулу расчета
+                print(f"\n{key.capitalize()}:")
+                print(f"  Вес: {weight}г")
+                print(f"  Калорийность на 100г: {calories_per_100} ккал")
+                print(f"  Расчет: ({calories_per_100} / 100) × {weight} = {product_calories:.1f} ккал")
+                break
+        
+        if not found:
+            print(f"\n⚠ ВНИМАНИЕ: Продукт '{name}' не найден в базе!")
+            print("  Доступные продукты:", ", ".join(CALORIES_PER_100G.keys()))
+    
+    return total_calories, details
+
+def main():
+    """Основная функция программы"""
+    
+    print("🍳 КАЛЬКУЛЯТОР КАЛОРИЙНОСТИ БЛЮДА")
+    print("Введите ингредиенты (название и вес в граммах)")
+    print("Для завершения введите 'стоп'")
+    print("-" * 40)
+    
+    # Доступные продукты
+    print("Доступные продукты:")
+    products_list = list(CALORIES_PER_100G.keys())
+    # Разбиваем на строки для удобного отображения
+    for i in range(0, len(products_list), 5):
+        print("  " + ", ".join(products_list[i:i+5]))
+    print("-" * 40)
+    
+    ingredients = []
+    
+    # Интерактивный ввод ингредиентов
+    while True:
+        name = input("\nНазвание продукта: ").strip()
+        if name.lower() == 'стоп':
+            break
+        
+        try:
+            weight = float(input(f"Вес {name} (в граммах): "))
+            if weight <= 0:
+                print("Вес должен быть положительным числом!")
+                continue
+                
+            ingredients.append((name, weight))
+            print(f"✓ Добавлено: {name} - {weight}г")
+            
+        except ValueError:
+            print("Ошибка! Введите корректное число для веса.")
+    
+    if not ingredients:
+        print("\n❌ Не введено ни одного ингредиента.")
+        return
+    
+    # Расчет калорийности
+    total_calories, details = calculate_dish_calories(ingredients)
+    
+    # Вывод итогов
+    print("\n" + "="*50)
+    print("ИТОГОВЫЙ РЕЗУЛЬТАТ")
+    print("="*50)
+    print(f"\n🍽 ОБЩАЯ КАЛОРИЙНОСТЬ БЛЮДА: {total_calories:.1f} ккал")
+    
+    # Дополнительная статистика
+    if len(details) > 1:
+        max_calorie = max(details, key=lambda x: x['product_calories'])
+        print(f"\n📊 Самый калорийный ингредиент: {max_calorie['product']}")
+        print(f"   ({max_calorie['product_calories']:.1f} ккал / {max_calorie['weight']}г)")
+        
+        # Средняя калорийность на 100г блюда
+        total_weight = sum(ing[1] for ing in ingredients)
+        if total_weight > 0:
+            avg_calories_per_100 = (total_calories / total_weight) * 100
+            print(f"\n📏 Общий вес блюда: {total_weight}г")
+            print(f"📈 Средняя калорийность на 100г: {avg_calories_per_100:.1f} ккал")
+
+def example_calculation():
+    """Пример расчета для демонстрации"""
+    
+    print("\n" + "="*50)
+    print("ПРИМЕР РАСЧЕТА (Омлет с сыром)")
+    print("="*50)
+    
+    example_ingredients = [
+        ("яйца", 150),      # ~3 яйца
+        ("молоко", 50),      # 50 мл молока
+        ("сыр", 30),         # 30 г сыра
+        ("масло сливочное", 10)  # 10 г масла для жарки
+    ]
+    
+    print("\nИнгредиенты:")
+    for name, weight in example_ingredients:
+        print(f"  • {name}: {weight}г")
+    
+    total, _ = calculate_dish_calories(example_ingredients)
+    print(f"\n✨ Калорийность омлета: {total:.1f} ккал")
+    
+    # Расчет одной порции
+    portions = 2
+    print(f"\n👥 На {portions} порции(й):")
+    print(f"  Калорий на порцию: {total/portions:.1f} ккал")
+
+if __name__ == "__main__":
+    print("🥘 ПРОГРАММА РАСЧЕТА КАЛОРИЙНОСТИ БЛЮД")
+    print("Версия 1.0")
+    
+    while True:
+        print("\n" + "-"*30)
+        print("Выберите режим:")
+        print("1 - Интерактивный расчет")
+        print("2 - Посмотреть пример (омлет)")
+        print("3 - Выход")
+        
+        choice = input("Ваш выбор (1/2/3): ").strip()
+        
+        if choice == '1':
+            main()
+        elif choice == '2':
+            example_calculation()
+        elif choice == '3':
+            print("До свидания! Приятного аппетита! 🍽")
+            break
+        else:
+            print("Неверный выбор. Попробуйте снова.")
